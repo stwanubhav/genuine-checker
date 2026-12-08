@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>genuine-checker — Message & AI Tester</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.err { background: var(--red); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    .btn-secondary:hover { background: var(--panel-alt); }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .status-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .status-banner.visible { display: block; }
+    .status-banner.ok { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.35); color: #bbf7d0; }
+    .status-banner.err { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.35); color: #fecaca; }
+    .status-banner.info { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #bae6fd; }
+
+    .result-box {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+    }
+    .result-box.visible { display: block; }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .badge.genuine { background: var(--green-bg); color: var(--green); }
+    .badge.spam { background: var(--red-bg); color: var(--red); }
+
+    .source-tag {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .source-rules { background: var(--red-bg); color: var(--red); }
+    .source-model { background: rgba(56, 189, 248, 0.15); color: var(--accent); }
+    .source-ai { background: var(--purple-bg); color: var(--purple); }
+    .source-fallback { background: var(--amber-bg); color: var(--amber); }
+
+    .meter-wrap { margin-top: 10px; }
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .meter {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease;
+      background: linear-gradient(90deg, var(--red) 0%, var(--amber) 50%, var(--green) 100%);
+    }
+    .threshold-mark {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .empty-history {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>genuine-checker</h1>
+        <p class="subtitle">Test rules, TF-IDF + LogisticRegression, and configurable AI fallback (Base URL + Model Select).</p>
+      </div>
+      <div class="health-pill" id="healthPill">
+        <span class="dot" id="healthDot"></span>
+        <span id="healthText">Checking server...</span>
+      </div>
+    </header>
+
+    <!-- Server Auth & Message Tester -->
+    <section class="card">
+      <h2>1. Message Classification Tester (<code>/check</code>)</h2>
+      <div class="row" style="margin-bottom: 14px;">
+        <div style="flex: 1; min-width: 220px;">
+          <label for="apiKey">Server X-API-Key</label>
+          <input id="apiKey" type="password" placeholder="Enter API_KEY (e.g. dev-secret-key)" />
+        </div>
+        <button class="btn btn-secondary" type="button" id="toggleKeyBtn">Show</button>
+        <button class="btn btn-secondary" type="button" id="refreshHealthBtn">Refresh Health</button>
+      </div>
+
+      <div>
+        <label for="messageInput">Message Text</label>
+        <textarea id="messageInput" placeholder="Type a student message in English or Hinglish... (Ctrl+Enter to test)"></textarea>
+      </div>
+
+      <div class="samples">
+        <button class="chip" type="button" data-msg="sir rotational motion me moment of inertia kaise yaad rkhe?">Hinglish physics doubt</button>
+        <button class="chip" type="button" data-msg="bhaiya new dropper batch ki fees kitni h aur scholarship milegi kya">Fees / batch inquiry</button>
+        <button class="chip" type="button" data-msg="join free telegram channel https://t.me/free_jee_leaks">Link spam</button>
+        <button class="chip" type="button" data-msg="bh0sd1ke padhana nhi aata">Leetspeak abuse</button>
+        <button class="chip" type="button" data-msg="🔥🔥🔥💯">Emoji only</button>
+        <button class="chip" type="button" data-msg="FREE IPHONE 16 WIN NOW DM FAST">Promo ad</button>
+      </div>
+
+      <div class="row" style="margin-top: 16px;">
+        <button class="btn" type="button" id="checkBtn">Check Message</button>
+        <button class="btn btn-secondary" type="button" id="runAllSamplesBtn">Run All Samples</button>
+        <button class="btn btn-secondary" type="button" id="clearHistoryBtn">Clear History</button>
+      </div>
+
+      <div class="status-banner err" id="errorBox"></div>
+
+      <div class="result-box" id="resultBox">
+        <div class="result-header">
+          <span class="badge" id="labelBadge"></span>
+          <span class="source-tag" id="sourceTag"></span>
+        </div>
+        <div id="resultExplain" style="font-size: 0.9rem; color: var(--muted);"></div>
+        <div class="meter-wrap">
+          <div class="meter-labels">
+            <span>0.0 (Spam)</span>
+            <span id="scoreText">Score: 0.0000</span>
+            <span>1.0 (Genuine)</span>
+          </div>
+          <div class="meter">
+            <div class="meter-fill" id="meterFill"></div>
+            <div class="threshold-mark" style="left: 30%;" title="Low threshold: 0.3"></div>
+            <div class="threshold-mark" style="left: 70%;" title="High threshold: 0.7"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Fallback Connection & Test Model -->
+    <section class="card">
+      <h2>2. AI Fallback Connection &amp; Test Model</h2>
+      <p class="subtitle" style="margin-bottom: 14px;">
+        Used when the local ML model score is uncertain (<code>0.3 &lt; p &lt; 0.7</code>). If the AI decides it is genuine, <code>/check</code> returns <code>1</code>; otherwise <code>0</code>.
+      </p>
+
+      <div class="samples" style="margin-bottom: 14px; margin-top: 0;">
+        <button class="chip preset-chip" type="button" data-provider="anthropic" data-url="https://api.anthropic.com" data-model="claude-haiku-5-5">Anthropic Default</button>
+        <button class="chip preset-chip" type="button" data-provider="openai" data-url="https://api.openai.com/v1" data-model="gpt-4o-mini">OpenAI</button>
+        <button class="chip preset-chip" type="button" data-provider="openai" data-url="https://openrouter.ai/api/v1" data-model="anthropic/claude-3.5-haiku">OpenRouter</button>
+        <button class="chip preset-chip" type="button" data-provider="openai" data-url="https://api.groq.com/openai/v1" data-model="llama-3.3-70b-versatile">Groq</button>
+        <button class="chip preset-chip" type="button" data-provider="openai" data-url="http://localhost:11434/v1" data-model="llama3.2">Ollama (Local)</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="aiProvider">Protocol / Provider</label>
+          <select id="aiProvider">
+            <option value="auto">Auto (Anthropic if blank/anthropic, else OpenAI-compatible)</option>
+            <option value="anthropic">Anthropic Messages API</option>
+            <option value="openai">OpenAI-Compatible (/chat/completions)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="aiBaseUrl">API Base URL</label>
+          <input id="aiBaseUrl" type="text" placeholder="https://api.anthropic.com or http://localhost:11434/v1" />
+        </div>
+
+        <div>
+          <label for="aiApiKey">AI API Key (optional for localhost)</label>
+          <div class="row" style="gap: 8px;">
+            <div style="flex: 1;">
+              <input id="aiApiKey" type="password" placeholder="sk-ant-... / sk-... (leave blank to keep saved)" />
+            </div>
+            <button class="btn btn-secondary" type="button" id="toggleAiKeyBtn">Show</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="aiModelSelect">Model Select</label>
+          <div class="row" style="gap: 8px;">
+            <div style="flex: 1;">
+              <select id="aiModelSelect"></select>
+            </div>
+            <button class="btn btn-secondary" type="button" id="fetchModelsBtn">Fetch Models</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;" id="customModelWrap">
+        <label for="aiModelCustom">Selected / Custom Model Name</label>
+        <input id="aiModelCustom" type="text" placeholder="e.g. claude-haiku-5-5, gpt-4o-mini, llama3.2" />
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label for="aiTestText">Test Prompt Message (for Test Model)</label>
+        <input id="aiTestText" type="text" value="sir rotational motion me moment of inertia kaise yaad rkhe?" />
+      </div>
+
+      <div class="row" style="margin-top: 14px;">
+        <button class="btn" type="button" id="saveAiBtn">Save AI Config</button>
+        <button class="btn btn-secondary" type="button" id="testAiBtn">Test Model</button>
+      </div>
+
+      <div class="status-banner" id="aiStatusBanner"></div>
+    </section>
+
+    <!-- Live Usage & API Guide -->
+    <section class="card">
+      <div class="row" style="justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2 style="margin: 0;">3. Usage Stats (<code>/usage</code>) &amp; API Guide</h2>
+        <div class="row" style="gap: 8px;">
+          <button class="btn btn-secondary" type="button" id="refreshUsageBtn">Refresh Usage</button>
+          <button class="btn btn-secondary" type="button" id="resetUsageBtn">Reset Usage</button>
+        </div>
+      </div>
+      <div class="grid-2" id="usageSummaryGrid">
+        <div class="result-box visible" style="margin-top: 0;">
+          <label>Requests</label>
+          <div id="usageReqStats" style="font-size: 0.95rem;">Loading...</div>
+        </div>
+        <div class="result-box visible" style="margin-top: 0;">
+          <label>By Source</label>
+          <div id="usageSrcStats" style="font-size: 0.95rem;">Loading...</div>
+        </div>
+        <div class="result-box visible" style="margin-top: 0;">
+          <label>AI Tokens &amp; Calls</label>
+          <div id="usageAiStats" style="font-size: 0.95rem;">Loading...</div>
+        </div>
+        <div class="result-box visible" style="margin-top: 0;">
+          <label>Latency &amp; Uptime</label>
+          <div id="usagePerfStats" style="font-size: 0.95rem;">Loading...</div>
+        </div>
+      </div>
+      <div style="margin-top: 12px; font-size: 0.85rem; color: var(--muted);">
+        Endpoints: <code>POST /check</code> (header <code>X-API-Key</code>) &bull; <code>GET /health</code> &bull; <code>GET /usage</code> &bull; <a href="/docs" style="color: var(--accent);">/docs</a>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section class="card">
+      <label style="margin-bottom: 12px;">Test History</label>
+      <p class="empty-history" id="emptyHistory">No messages tested yet.</p>
+      <div style="overflow-x: auto;">
+        <table id="historyTable" style="display: none;">
+          <thead>
+            <tr>
+              <th>Message</th>
+              <th>Label</th>
+              <th>Score</th>
+              <th>Source</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const apiKeyInput = document.getElementById("apiKey");
+    const toggleKeyBtn = document.getElementById("toggleKeyBtn");
+    const refreshHealthBtn = document.getElementById("refreshHealthBtn");
+    const messageInput = document.getElementById("messageInput");
+    const checkBtn = document.getElementById("checkBtn");
+    const runAllSamplesBtn = document.getElementById("runAllSamplesBtn");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+    const errorBox = document.getElementById("errorBox");
+    const resultBox = document.getElementById("resultBox");
+    const labelBadge = document.getElementById("labelBadge");
+    const sourceTag = document.getElementById("sourceTag");
+    const resultExplain = document.getElementById("resultExplain");
+    const scoreText = document.getElementById("scoreText");
+    const meterFill = document.getElementById("meterFill");
+    const healthDot = document.getElementById("healthDot");
+    const healthText = document.getElementById("healthText");
+    const emptyHistory = document.getElementById("emptyHistory");
+    const historyTable = document.getElementById("historyTable");
+    const historyBody = document.getElementById("historyBody");
+
+    const aiProvider = document.getElementById("aiProvider");
+    const aiBaseUrl = document.getElementById("aiBaseUrl");
+    const aiApiKey = document.getElementById("aiApiKey");
+    const toggleAiKeyBtn = document.getElementById("toggleAiKeyBtn");
+    const aiModelSelect = document.getElementById("aiModelSelect");
+    const aiModelCustom = document.getElementById("aiModelCustom");
+    const fetchModelsBtn = document.getElementById("fetchModelsBtn");
+    const aiTestText = document.getElementById("aiTestText");
+    const saveAiBtn = document.getElementById("saveAiBtn");
+    const testAiBtn = document.getElementById("testAiBtn");
+    const aiStatusBanner = document.getElementById("aiStatusBanner");
+    const refreshUsageBtn = document.getElementById("refreshUsageBtn");
+    const resetUsageBtn = document.getElementById("resetUsageBtn");
+    const usageReqStats = document.getElementById("usageReqStats");
+    const usageSrcStats = document.getElementById("usageSrcStats");
+    const usageAiStats = document.getElementById("usageAiStats");
+    const usagePerfStats = document.getElementById("usagePerfStats");
+
+    const SOURCE_EXPLANATIONS = {
+      rules: "Blocked immediately by deterministic rule filters (links, <2 chars, mostly symbols, or profanity).",
+      model: "Decided directly by the local TF-IDF + LogisticRegression model (score >= 0.7 or <= 0.3).",
+      ai: "Model score fell in the uncertain band (0.3 < p < 0.7), so the connected AI model decided 1 or 0.",
+      fallback: "Model was uncertain (0.3 < p < 0.7) and AI call failed/unavailable; defaulted safely to reply (label 1)."
+    };
+
+    const BUILTIN_MODELS = [
+      "claude-haiku-5-5",
+      "claude-sonnet-4-5",
+      "gpt-4o-mini",
+      "gpt-4.1-mini",
+      "gemini-2.5-flash",
+      "llama-3.3-70b-versatile",
+      "llama3.2"
+    ];
+
+    apiKeyInput.value = localStorage.getItem("genuine_checker_api_key") || "dev-secret-key";
+    apiKeyInput.addEventListener("input", () => {
+      localStorage.setItem("genuine_checker_api_key", apiKeyInput.value);
+    });
+
+    function togglePasswordVisibility(input, btn) {
+      const hidden = input.type === "password";
+      input.type = hidden ? "text" : "password";
+      btn.textContent = hidden ? "Hide" : "Show";
+    }
+    toggleKeyBtn.addEventListener("click", () => togglePasswordVisibility(apiKeyInput, toggleKeyBtn));
+    toggleAiKeyBtn.addEventListener("click", () => togglePasswordVisibility(aiApiKey, toggleAiKeyBtn));
+
+    function populateModelSelect(models, selectedModel) {
+      const unique = Array.from(new Set([...(models || []), ...BUILTIN_MODELS, selectedModel].filter(Boolean)));
+      aiModelSelect.innerHTML = "";
+      for (const m of unique) {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        aiModelSelect.appendChild(opt);
+      }
+      const customOpt = document.createElement("option");
+      customOpt.value = "__custom__";
+      customOpt.textContent = "Custom model...";
+      aiModelSelect.appendChild(customOpt);
+
+      if (selectedModel && unique.includes(selectedModel)) {
+        aiModelSelect.value = selectedModel;
+        aiModelCustom.value = selectedModel;
+      } else {
+        aiModelSelect.value = "__custom__";
+        aiModelCustom.value = selectedModel || "";
+      }
+    }
+
+    aiModelSelect.addEventListener("change", () => {
+      if (aiModelSelect.value !== "__custom__") {
+        aiModelCustom.value = aiModelSelect.value;
+      } else {
+        aiModelCustom.focus();
+      }
+    });
+
+    aiModelCustom.addEventListener("input", () => {
+      const val = aiModelCustom.value.trim();
+      const match = Array.from(aiModelSelect.options).find((o) => o.value === val);
+      aiModelSelect.value = match ? val : "__custom__";
+    });
+
+    function showAiBanner(kind, message) {
+      aiStatusBanner.className = `status-banner visible ${kind}`;
+      aiStatusBanner.textContent = message;
+    }
+
+    function authHeaders() {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) throw new Error("Please enter your Server X-API-Key first.");
+      return {
+        "Content-Type": "application/json",
+        "X-API-Key": apiKey
+      };
+    }
+
+    async function refreshHealth() {
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const healthData = await res.json();
+        healthDot.className = healthData.model_loaded ? "dot ok" : "dot err";
+        const aiTag = healthData.ai_configured ? `${healthData.ai_model} (${healthData.ai_provider})` : "AI key not set";
+        healthText.textContent = `Model: ${healthData.model_loaded ? "loaded" : "missing"} | New: ${healthData.new_data_rows}/50 | Fallback: ${aiTag}`;
+        return healthData;
+      } catch (err) {
+        healthDot.className = "dot err";
+        healthText.textContent = "Server unreachable";
+        return null;
+      }
+    }
+
+    async function refreshUsage() {
+      try {
+        const res = await fetch("/usage");
+        if (!res.ok) return;
+        const u = await res.json();
+        const rate = (u.genuine_rate * 100).toFixed(1);
+        usageReqStats.textContent = `Total: ${u.total_requests} | Genuine (1): ${u.genuine_count} (${rate}%) | Blocked (0): ${u.blocked_count}`;
+        usageSrcStats.textContent = `rules: ${u.by_source.rules} | model: ${u.by_source.model} | ai: ${u.by_source.ai} | fallback: ${u.by_source.fallback}`;
+        usageAiStats.textContent = `Calls ok/fail: ${u.ai_calls_succeeded}/${u.ai_calls_failed} | Tokens: ${u.ai_tokens.total_tokens} (in ${u.ai_tokens.input_tokens}, out ${u.ai_tokens.output_tokens})`;
+        usagePerfStats.textContent = `Avg latency: ${u.avg_latency_ms} ms | New rows: ${u.new_data_rows}/50 | Uptime: ${u.uptime_seconds}s`;
+      } catch (_) {}
+    }
+
+    async function loadAiConfig() {
+      try {
+        const res = await fetch("/ai-config", { headers: authHeaders() });
+        if (!res.ok) return;
+        const cfg = await res.json();
+        aiProvider.value = cfg.provider || "auto";
+        aiBaseUrl.value = cfg.base_url || "";
+        populateModelSelect(cfg.default_models || BUILTIN_MODELS, cfg.model || "claude-haiku-5-5");
+        if (cfg.has_api_key) {
+          aiApiKey.placeholder = "Saved on server (enter new key to replace)";
+        }
+      } catch (_) {
+        populateModelSelect(BUILTIN_MODELS, "claude-haiku-5-5");
+      }
+    }
+
+    document.querySelectorAll(".preset-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        aiProvider.value = chip.dataset.provider;
+        aiBaseUrl.value = chip.dataset.url;
+        populateModelSelect(BUILTIN_MODELS, chip.dataset.model);
+        showAiBanner("info", `Loaded preset (${chip.textContent}). Add your AI API key if needed and click "Test Model" or "Save AI Config".`);
+      });
+    });
+
+    fetchModelsBtn.addEventListener("click", async () => {
+      fetchModelsBtn.disabled = true;
+      try {
+        const res = await fetch("/ai-models", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            provider: aiProvider.value,
+            base_url: aiBaseUrl.value.trim(),
+            api_key: aiApiKey.value.trim() || null
+          })
+        });
+        const data = await res.json();
+        if (data.ok && data.models && data.models.length) {
+          populateModelSelect(data.models, aiModelCustom.value.trim() || data.models[0]);
+          showAiBanner("ok", `Fetched ${data.models.length} models from endpoint.`);
+        } else {
+          showAiBanner("err", `Could not fetch models (${data.error || "endpoint did not return models"}); using built-in list.`);
+        }
+      } catch (err) {
+        showAiBanner("err", `Fetch failed: ${err.message}`);
+      } finally {
+        fetchModelsBtn.disabled = false;
+      }
+    });
+
+    saveAiBtn.addEventListener("click", async () => {
+      const model = aiModelCustom.value.trim();
+      if (!model) {
+        showAiBanner("err", "Please select or enter a model name.");
+        return;
+      }
+      saveAiBtn.disabled = true;
+      try {
+        const res = await fetch("/ai-config", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            provider: aiProvider.value,
+            base_url: aiBaseUrl.value.trim(),
+            model,
+            api_key: aiApiKey.value.trim() || null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        aiApiKey.value = "";
+        aiApiKey.placeholder = data.has_api_key ? "Saved on server (enter new key to replace)" : "sk-ant-... / sk-...";
+        showAiBanner("ok", `Saved AI fallback: ${data.effective_provider} / ${data.model}${data.base_url ? ` @ ${data.base_url}` : ""} (API key ${data.has_api_key ? "configured" : "not set"}).`);
+        refreshHealth();
+      } catch (err) {
+        showAiBanner("err", `Failed to save AI config: ${err.message}`);
+      } finally {
+        saveAiBtn.disabled = false;
+      }
+    });
+
+    testAiBtn.addEventListener("click", async () => {
+      const model = aiModelCustom.value.trim();
+      const text = aiTestText.value.trim() || messageInput.value.trim();
+      if (!model) {
+        showAiBanner("err", "Please select or enter a model name.");
+        return;
+      }
+      if (!text) {
+        showAiBanner("err", "Please enter a test prompt message.");
+        return;
+      }
+      testAiBtn.disabled = true;
+      showAiBanner("info", `Testing ${model}...`);
+      try {
+        const res = await fetch("/ai-test", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            text,
+            provider: aiProvider.value,
+            base_url: aiBaseUrl.value.trim(),
+            model,
+            api_key: aiApiKey.value.trim() || null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        if (data.ok) {
+          const meaning = data.label === 1 ? "1 (Genuine — reply needed)" : "0 (Spam / Abuse — ignore)";
+          showAiBanner("ok", `Connected to ${data.provider} (${data.model}) in ${data.latency_ms} ms -> AI decision: ${meaning}, confident=${data.confident}`);
+        } else {
+          showAiBanner("err", `Test failed for ${data.provider} (${data.model}) in ${data.latency_ms} ms: ${data.error}`);
+        }
+      } catch (err) {
+        showAiBanner("err", `Test request failed: ${err.message}`);
+      } finally {
+        testAiBtn.disabled = false;
+      }
+    });
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.classList.remove("visible");
+    }
+
+    function renderResult(data, text, elapsedMs) {
+      resultBox.classList.add("visible");
+      const isGenuine = data.label === 1;
+      labelBadge.className = `badge ${isGenuine ? "genuine" : "spam"}`;
+      labelBadge.textContent = isGenuine ? "1 — Genuine (Reply Needed)" : "0 — Spam / Abuse (Ignore)";
+
+      sourceTag.className = `source-tag source-${data.source}`;
+      sourceTag.textContent = `source: ${data.source}`;
+      resultExplain.textContent = SOURCE_EXPLANATIONS[data.source] || "";
+
+      const pct = Math.max(0, Math.min(100, data.score * 100));
+      scoreText.textContent = `Score: ${data.score.toFixed(4)}`;
+      meterFill.style.width = `${pct}%`;
+
+      emptyHistory.style.display = "none";
+      historyTable.style.display = "table";
+
+      const tr = document.createElement("tr");
+      const msgCell = document.createElement("td");
+      msgCell.textContent = text;
+      const labelCell = document.createElement("td");
+      labelCell.innerHTML = `<span class="badge ${isGenuine ? "genuine" : "spam"}" style="padding:2px 8px;font-size:0.78rem;">${data.label}</span>`;
+      const scoreCell = document.createElement("td");
+      scoreCell.textContent = data.score.toFixed(4);
+      const sourceCell = document.createElement("td");
+      sourceCell.innerHTML = `<span class="source-tag source-${data.source}">${data.source}</span>`;
+      const timeCell = document.createElement("td");
+      timeCell.textContent = `${elapsedMs} ms`;
+
+      tr.append(msgCell, labelCell, scoreCell, sourceCell, timeCell);
+      historyBody.prepend(tr);
+    }
+
+    async function checkText(text) {
+      clearError();
+      const start = performance.now();
+      const res = await fetch("/check", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ text })
+      });
+      const elapsedMs = Math.round(performance.now() - start);
+
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson.detail) detail = errJson.detail;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+
+      const data = await res.json();
+      const healthData = await refreshHealth();
+      refreshUsage();
+      renderResult(data, text, elapsedMs);
+      if (data.source === "fallback" && healthData && healthData.last_ai_error) {
+        resultExplain.textContent = `AI call failed (${healthData.last_ai_error}); defaulted safely to reply (label 1).`;
+      }
+      return data;
+    }
+
+    checkBtn.addEventListener("click", async () => {
+      const text = messageInput.value;
+      if (!text.trim()) {
+        showError("Enter a message to test.");
+        return;
+      }
+      checkBtn.disabled = true;
+      try {
+        await checkText(text);
+      } catch (err) {
+        showError(`Request failed: ${err.message}`);
+      } finally {
+        checkBtn.disabled = false;
+      }
+    });
+
+    messageInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        checkBtn.click();
+      }
+    });
+
+    document.querySelectorAll(".chip:not(.preset-chip)").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        messageInput.value = chip.dataset.msg;
+        checkBtn.click();
+      });
+    });
+
+    runAllSamplesBtn.addEventListener("click", async () => {
+      runAllSamplesBtn.disabled = true;
+      checkBtn.disabled = true;
+      try {
+        for (const chip of document.querySelectorAll(".chip:not(.preset-chip)")) {
+          messageInput.value = chip.dataset.msg;
+          await checkText(chip.dataset.msg);
+        }
+      } catch (err) {
+        showError(`Batch run stopped: ${err.message}`);
+      } finally {
+        runAllSamplesBtn.disabled = false;
+        checkBtn.disabled = false;
+      }
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      historyBody.innerHTML = "";
+      historyTable.style.display = "none";
+      emptyHistory.style.display = "block";
+    });
+
+    refreshHealthBtn.addEventListener("click", () => {
+      refreshHealth();
+      refreshUsage();
+      loadAiConfig();
+    });
+
+    refreshUsageBtn.addEventListener("click", refreshUsage);
+    resetUsageBtn.addEventListener("click", async () => {
+      try {
+        const res = await fetch("/usage/reset", { method: "POST", headers: authHeaders() });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        refreshUsage();
+      } catch (err) {
+        showError(`Reset usage failed: ${err.message}`);
+      }
+    });
+
+    populateModelSelect(BUILTIN_MODELS, "claude-haiku-5-5");
+    refreshHealth();
+    refreshUsage();
+    loadAiConfig();
+  </script>
+</body>
+</html>

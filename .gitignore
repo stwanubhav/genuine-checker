@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+ai_config.json
+usage_stats.json
+new_data.csv
+model.pkl
+model_backup.pkl
+t
